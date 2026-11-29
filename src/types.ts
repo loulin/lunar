@@ -68,7 +68,7 @@ export interface ToLunarResult {
 }
 
 export interface ToGregorianResult {
-  /** 转换后的公历日期（永远是 UTC 时间） */
+  /** 转换后的公历日期（对应目标时区当地零点的 Date 对象） */
   date: Date;
   /** 归一化后的农历输入 */
   source: LunarDate;
@@ -89,7 +89,7 @@ export interface FormatLunarOptions {
   zodiac?: boolean;
   /** 闰月前缀，默认 “闰” */
   leapMarker?: string;
-  /** 月份/日期文案风格（当前 long/short 一致，预留扩展） */
+  /** 月份文案风格：'long' 输出“正月/二月”，'short' 省略“月”字（如“正/二”） */
   style?: FormatLunarStyle;
   /** 预留多语言支持，目前仅支持 'zh-CN' */
   locale?: string;

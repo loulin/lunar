@@ -48,31 +48,31 @@ const roundTrip = toGregorian(utcResult.lunar, { timezone });
 ## API Reference
 
 ### `toLunar(input, options?)`
-- **input** (`GregorianDateInput`): `Date`、UTC 时间戳（毫秒）或 `{ year, month, day }` 对象。月份为 1-12。
+- **input** (`GregorianDateInput`): `Date`、UTC 时间戳（毫秒）或 `{ year, month, day }` 对象。月份为 1-12。传入 `{ year, month, day }` 时直接视作 `timezone` 对应的当地日历日期，不再按 UTC 二次偏移。
 - **options.timezone?** (`string`): IANA 时区 ID，决定如何理解输入的“本地日期”。默认 `Asia/Shanghai`。
 - **returns**:  
   ```ts
   interface ToLunarResult {
     lunar: LunarDate;      // 归一化农历日期
-    source: Date;          // 归一化后的公历 Date（UTC）
+    source: Date;          // 归一化后的原始公历 Date（对象输入会对齐至目标时区当地零点）
     metadata: { timezone: string };
   }
   ```
 
 ### `toGregorian(input, options?)`
 - **input** (`LunarDateInput`): `LunarDate`、`{ year, month, day, isLeapMonth? }` 或 `[year, month, day, isLeapMonth?]`。
-- **options.timezone?**：与 `toLunar` 一致，用于将结果对齐到指定时区的零点。
+- **options.timezone?**：与 `toLunar` 一致，用于将结果对齐到指定时区的当地零点（若需 `YYYY-MM-DDT00:00:00.000Z`，可传 `{ timezone: 'UTC' }`）。
 - **returns**:  
   ```ts
   interface ToGregorianResult {
-    date: Date;            // UTC Date，表示当地零点
+    date: Date;            // 对应目标时区当地零点的 Date 对象
     source: LunarDate;     // 归一化农历输入
     metadata: { timezone: string };
   }
   ```
 
 ### `createLunarDate(input)`
-将用户输入归一化为不可变 `LunarDate`。会校验年份（`1890-2100`）、月份（1-12）和日期（1-30），非法值会抛出 `InvalidLunarDateError`。
+将用户输入归一化为不可变 `LunarDate`。会做结构与基础范围校验：年份（`1890-2100`）、月份（1-12）、日期（1-30）及 `isLeapMonth` 布尔类型，非法值会抛出 `InvalidLunarDateError`。（实际闰月存在性与大小月天数在 `toGregorian` 中依据年表校验。）
 
 ### `formatLunar(input, options?)`
 把农历日期渲染为标准字符串，默认输出 `农历甲辰年正月初一`。
@@ -111,8 +111,8 @@ formatLunar(lunar, {
 | `ConversionOptions` | 时区配置 | `{ timezone?: string }`，默认 `Asia/Shanghai` |
 | `FormatLunarOptions` | 文案控制 | `prefix`, `stemBranch`, `zodiac`, `leapMarker`, `style`, `locale`（详见 `src/types.ts`） |
 
-**年份范围**：`1890-2100`。超出范围会抛出 `InvalidGregorianDateError` 或 `InvalidLunarDateError`。  
-**时区行为**：输入公历时先按指定时区转换为当地日期，再映射到农历；反向转换亦然，确保 round-trip 不受服务器/客户端本地时间影响。
+**年份范围**：农历 `1890-2100` 年（对应公历 `1890-01-21` 至 `2101-01-28`）。超出范围会抛出 `InvalidGregorianDateError` 或 `InvalidLunarDateError`。  
+**时区行为**：输入 `Date` 或时间戳时先按指定时区转换为当地日期再映射到农历；输入 `{ year, month, day }` 时直接作为目标时区当地日期；`toGregorian` 返回对应目标时区当地零点（00:00:00）的 `Date` 对象，确保 round-trip 不受服务器/客户端本地时区影响。
 
 ---
 
@@ -123,7 +123,7 @@ formatLunar(lunar, {
 - `stemBranch` (`boolean | 'year' | 'all'`): 是否输出天干地支。默认 `true`（仅年干支）。设为 `false` 时使用数字年份。
 - `zodiac` (`boolean`): 是否在年份后附加 `（龙）` 等生肖信息。
 - `leapMarker` (`string`): 闰月前缀，默认 `闰`（例如“闰八月”）。
-- `style` (`'long' | 'short'`): 月份/日期文案风格，当前 long/short 输出一致，未来可扩展为“正/初一”或“正1/初1”。
+- `style` (`'long' | 'short'`): 月份文案风格，`'long'` 输出“正月/二月”，`'short'` 省略“月”字（如“正初一”）。
 - `locale` (`string`): 预留多语言支持，现阶段仅 `zh-CN`。
 
 ---
@@ -146,7 +146,10 @@ npm run build
 
 ## FAQ
 **Q: 可以扩展到 1890 年以前或 2100 年以后吗？**  
-A: 当前数据表仅覆盖 `1890-2100`。扩展范围需要官方年表或权威资料，规划请见 v2 计划。
+A: 当前数据表仅覆盖农历 `1890-2100` 年（公历 `1890-01-21` 至 `2101-01-28`）。扩展范围需要官方年表或权威资料，规划请见 v2 计划。
+
+**Q: 2057 年九月初一为什么是 9 月 29 日而不是香港天文台对照表的 9 月 28 日？**  
+A: 该月合朔时刻极为接近北京时间午夜零时（约 `2057-09-29 00:00:40` UTC+8），不同天文机构因地球自转改正数 $\Delta T$ 模型差异会产生 1 日临界分歧（香港天文台官方说明亦标注了该临界点）。本库沿用紫金山天文台 / 现代星历与 ICU 一致的 `2057-09-29`。
 
 **Q: 如何输出节气、传统节日？**  
 A: v2 暂未内建，可利用 `LunarDate` + 自定义数据源组合。`formatLunarParts` 预留了挂载点，后续版本会补充。

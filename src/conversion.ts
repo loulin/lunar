@@ -21,15 +21,18 @@ import { alignDateToTimeZone, toTimeZoneDate } from './utils/timezone';
 
 const DEFAULT_TIMEZONE = 'Asia/Shanghai';
 const MS_PER_DAY = 86400000;
+const OUT_OF_RANGE_MESSAGE = `仅支持农历 ${DATA_YEAR_MIN}-${DATA_YEAR_MAX} 年对应的公历日期范围`;
 
 export function toLunar(
   input: GregorianDateInput,
   options: ConversionOptions = {}
 ): ToLunarResult {
-  const source = normalizeGregorianInput(input);
+  const normalized = normalizeGregorianInput(input);
   const timezone = options.timezone ?? DEFAULT_TIMEZONE;
+  const isCalendarFields = !(input instanceof Date) && typeof input !== 'number';
 
-  const localDate = toTimeZoneDate(source, timezone);
+  const source = isCalendarFields ? alignDateToTimeZone(normalized, timezone) : normalized;
+  const localDate = isCalendarFields ? normalized : toTimeZoneDate(source, timezone);
   const { year, info, firstDayTimestamp } = resolveLunarYear(localDate);
   const diffDays = diffDaysFromYearStart(localDate, firstDayTimestamp);
 
@@ -89,8 +92,21 @@ export function toGregorian(
 
 function resolveLunarYear(date: Date) {
   let targetYear = date.getUTCFullYear();
-  if (targetYear < DATA_YEAR_MIN || targetYear > DATA_YEAR_MAX) {
-    throw new InvalidGregorianDateError(`仅支持公历 ${DATA_YEAR_MIN}-${DATA_YEAR_MAX} 年范围内的日期`);
+  if (targetYear < DATA_YEAR_MIN || targetYear > DATA_YEAR_MAX + 1) {
+    throw new InvalidGregorianDateError(OUT_OF_RANGE_MESSAGE);
+  }
+
+  if (targetYear === DATA_YEAR_MAX + 1) {
+    const info = getYearInfo(DATA_YEAR_MAX);
+    const firstDayTimestamp = getYearStartTimestamp(info);
+    const totalDays = getAccumulatedDaysBeforeSegment(info, getSegmentCount(info));
+    const diffDays = diffDaysFromYearStart(date, firstDayTimestamp);
+
+    if (diffDays < 0 || diffDays >= totalDays) {
+      throw new InvalidGregorianDateError(OUT_OF_RANGE_MESSAGE);
+    }
+
+    return { year: DATA_YEAR_MAX, info, firstDayTimestamp };
   }
 
   let info = getYearInfo(targetYear);
@@ -99,7 +115,7 @@ function resolveLunarYear(date: Date) {
   if (date.getTime() < firstDayTimestamp) {
     targetYear -= 1;
     if (targetYear < DATA_YEAR_MIN) {
-      throw new InvalidGregorianDateError(`仅支持公历 ${DATA_YEAR_MIN}-${DATA_YEAR_MAX} 年范围内的日期`);
+      throw new InvalidGregorianDateError(OUT_OF_RANGE_MESSAGE);
     }
     info = getYearInfo(targetYear);
     firstDayTimestamp = getYearStartTimestamp(info);

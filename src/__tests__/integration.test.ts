@@ -43,11 +43,11 @@ describe('农历转换集成测试', () => {
   describe('公历转农历验证', () => {
     thirdPartyTestData.forEach(([description, solarYear, solarMonth, solarDay, lunarYear, lunarMonth, lunarDay, isLeap]) => {
       it(`应正确转换 ${description} (${solarYear}-${solarMonth}-${solarDay})`, () => {
-        // 创建公历日期
+        // 创建 UTC 公历日期
         const date = new Date(Date.UTC(solarYear, solarMonth - 1, solarDay));
         
         // 使用我们的库进行转换
-        const result = toLunar(date);
+        const result = toLunar(date, { timezone: 'UTC' });
         
         // 验证结果
         expect(result.lunar.year).toBe(lunarYear);
@@ -64,12 +64,12 @@ describe('农历转换集成测试', () => {
   describe('农历转公历验证（往返一致性）', () => {
     thirdPartyTestData.forEach(([description, solarYear, solarMonth, solarDay, lunarYear, lunarMonth, lunarDay, isLeap]) => {
       it(`应正确转换 ${description} (${lunarYear}-${lunarMonth}-${lunarDay}${isLeap ? ' 闰月' : ''})`, () => {
-        // 创建公历日期
+        // 创建 UTC 公历日期
         const expectedDate = new Date(Date.UTC(solarYear, solarMonth - 1, solarDay));
         
         // 先转换为农历再转回公历
         const lunarDate = createLunarDate([lunarYear, lunarMonth, lunarDay, isLeap]);
-        const { date: actualDate } = toGregorian(lunarDate);
+        const { date: actualDate } = toGregorian(lunarDate, { timezone: 'UTC' });
         
         // 验证往返一致性
         expect(actualDate.getUTCFullYear()).toBe(expectedDate.getUTCFullYear());

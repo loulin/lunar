@@ -1,3 +1,10 @@
+import {
+  EARTHLY_BRANCHES,
+  HEAVENLY_STEMS,
+  LUNAR_DAY_NAMES,
+  LUNAR_MONTH_NAMES,
+  ZODIAC_ANIMALS
+} from './data/lunar-data';
 import { createLunarDate } from './lunar-date';
 import type {
   FormatLunarOptions,
@@ -7,80 +14,13 @@ import type {
   LunarDateInput
 } from './types';
 
-const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
-const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
-const ZODIACS = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
+const SHORT_MONTH_NAMES: readonly string[] = Object.freeze(
+  LUNAR_MONTH_NAMES.map((name) => name.replace(/月$/, ''))
+);
 
-const MONTH_NAMES: Record<FormatLunarStyle, string[]> = {
-  long: ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'],
-  short: ['正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '冬', '腊']
-};
-
-const DAY_NAMES: Record<FormatLunarStyle, string[]> = {
-  long: [
-    '初一',
-    '初二',
-    '初三',
-    '初四',
-    '初五',
-    '初六',
-    '初七',
-    '初八',
-    '初九',
-    '初十',
-    '十一',
-    '十二',
-    '十三',
-    '十四',
-    '十五',
-    '十六',
-    '十七',
-    '十八',
-    '十九',
-    '二十',
-    '廿一',
-    '廿二',
-    '廿三',
-    '廿四',
-    '廿五',
-    '廿六',
-    '廿七',
-    '廿八',
-    '廿九',
-    '三十'
-  ],
-  short: [
-    '初一',
-    '初二',
-    '初三',
-    '初四',
-    '初五',
-    '初六',
-    '初七',
-    '初八',
-    '初九',
-    '初十',
-    '十一',
-    '十二',
-    '十三',
-    '十四',
-    '十五',
-    '十六',
-    '十七',
-    '十八',
-    '十九',
-    '二十',
-    '廿一',
-    '廿二',
-    '廿三',
-    '廿四',
-    '廿五',
-    '廿六',
-    '廿七',
-    '廿八',
-    '廿九',
-    '三十'
-  ]
+const MONTH_NAMES: Record<FormatLunarStyle, readonly string[]> = {
+  long: LUNAR_MONTH_NAMES,
+  short: SHORT_MONTH_NAMES
 };
 
 const DEFAULT_PREFIX = '农历';
@@ -138,7 +78,7 @@ export function formatLunarParts(
   const monthText = formatMonth(lunar, normalized);
   parts.push({ type: 'month', value: monthText });
 
-  const dayText = formatDay(lunar, normalized);
+  const dayText = formatDay(lunar);
   parts.push({ type: 'day', value: dayText });
 
   return parts;
@@ -159,7 +99,8 @@ function normalizeOptions(options: FormatLunarOptions): NormalizedFormatOptions 
   const includeZodiac = options.zodiac ?? false;
   const leapMarker =
     options.leapMarker ?? DEFAULT_LEAP_MARKER;
-  const style = options.style ?? DEFAULT_STYLE;
+  const style: FormatLunarStyle =
+    options.style === 'short' || options.style === 'long' ? options.style : DEFAULT_STYLE;
   const locale = options.locale ?? DEFAULT_LOCALE;
 
   return {
@@ -173,18 +114,18 @@ function normalizeOptions(options: FormatLunarOptions): NormalizedFormatOptions 
 }
 
 function getStem(year: number): string {
-  const index = mod(year - 4, STEMS.length);
-  return STEMS[index];
+  const index = mod(year - 4, HEAVENLY_STEMS.length);
+  return HEAVENLY_STEMS[index];
 }
 
 function getBranch(year: number): string {
-  const index = mod(year - 4, BRANCHES.length);
-  return BRANCHES[index];
+  const index = mod(year - 4, EARTHLY_BRANCHES.length);
+  return EARTHLY_BRANCHES[index];
 }
 
 function getZodiac(year: number): string {
-  const index = mod(year - 4, ZODIACS.length);
-  return ZODIACS[index];
+  const index = mod(year - 4, ZODIAC_ANIMALS.length);
+  return ZODIAC_ANIMALS[index];
 }
 
 function formatMonth(lunar: LunarDate, options: NormalizedFormatOptions): string {
@@ -193,9 +134,8 @@ function formatMonth(lunar: LunarDate, options: NormalizedFormatOptions): string
   return `${lunar.isLeapMonth ? options.leapMarker : ''}${base}`;
 }
 
-function formatDay(lunar: LunarDate, options: NormalizedFormatOptions): string {
-  const dayNames = DAY_NAMES[options.style];
-  return dayNames[lunar.day - 1];
+function formatDay(lunar: LunarDate): string {
+  return LUNAR_DAY_NAMES[lunar.day];
 }
 
 function mod(n: number, base: number): number {

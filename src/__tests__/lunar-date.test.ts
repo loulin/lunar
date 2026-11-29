@@ -30,4 +30,16 @@ describe('createLunarDate', () => {
     expect(() => createLunarDate({ year: 2024, month: 13, day: 1 })).toThrow(InvalidLunarDateError);
     expect(() => createLunarDate({ year: 2024, month: 1, day: 0 })).toThrow(InvalidLunarDateError);
   });
+
+  it('非法入参类型或非布尔闰月标记会抛出 InvalidLunarDateError', () => {
+    expect(() => createLunarDate(null as never)).toThrow(InvalidLunarDateError);
+    expect(() => createLunarDate(undefined as never)).toThrow(InvalidLunarDateError);
+    expect(() => createLunarDate('2024-01-01' as never)).toThrow(InvalidLunarDateError);
+    expect(() =>
+      createLunarDate({ year: 2024, month: 1, day: 1, isLeapMonth: 'false' as unknown as boolean })
+    ).toThrow(InvalidLunarDateError);
+    expect(() => createLunarDate([2024, 1, 1, 1 as unknown as boolean])).toThrow(
+      InvalidLunarDateError
+    );
+  });
 });

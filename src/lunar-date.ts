@@ -4,16 +4,17 @@ import { MAX_SUPPORTED_YEAR, MIN_SUPPORTED_YEAR } from './types';
 
 export function createLunarDate(input: LunarDateInput): LunarDate {
   const normalized = normalizeInput(input);
-  const { year, month, day } = normalized;
+  const { year, month, day, isLeapMonth } = normalized;
   validateYear(year);
   validateMonth(month);
   validateDay(day);
+  validateLeapFlag(isLeapMonth);
 
   const result: LunarDate = Object.freeze({
     year,
     month,
     day,
-    isLeapMonth: normalized.isLeapMonth ?? false
+    isLeapMonth: isLeapMonth ?? false
   });
 
   return result;
@@ -23,6 +24,10 @@ function normalizeInput(input: LunarDateInput): LunarDateObject {
   if (Array.isArray(input)) {
     const [year, month, day, isLeapMonth] = input;
     return { year, month, day, isLeapMonth };
+  }
+
+  if (input === null || typeof input !== 'object') {
+    throw new InvalidLunarDateError('农历日期输入必须是对象或数组');
   }
 
   return input;
@@ -57,5 +62,11 @@ function validateDay(day: number): void {
 
   if (day < 1 || day > 30) {
     throw new InvalidLunarDateError('农历日期必须位于 1-30 之间');
+  }
+}
+
+function validateLeapFlag(isLeapMonth: unknown): void {
+  if (isLeapMonth !== undefined && typeof isLeapMonth !== 'boolean') {
+    throw new InvalidLunarDateError('闰月标记必须是布尔值');
   }
 }
