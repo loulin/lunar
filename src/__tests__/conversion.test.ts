@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toGregorian, toLunar } from '../conversion';
+import { formatLunar } from '../format';
 import { MAX_SUPPORTED_YEAR, MIN_SUPPORTED_YEAR } from '../types';
 import { createLunarDate } from '../lunar-date';
 import { InvalidGregorianDateError, InvalidLunarDateError } from '../errors';
@@ -81,5 +82,47 @@ describe('往返一致性', () => {
     const roundTrip = toLunar(gregorian.date, { timezone });
 
     expect(roundTrip.lunar).toMatchObject(lunarResult.lunar);
+  });
+});
+
+describe('2089 年八月与 2097 年七月大小月修正（Issue #26）', () => {
+  it('2089 年七月为小月（29天）、八月为大月（30天）', () => {
+    expect(toLunar({ year: 2089, month: 9, day: 3 }).lunar).toMatchObject({
+      year: 2089,
+      month: 7,
+      day: 29,
+      isLeapMonth: false
+    });
+
+    const aug1 = toLunar({ year: 2089, month: 9, day: 4 }).lunar;
+    expect(aug1).toMatchObject({ year: 2089, month: 8, day: 1, isLeapMonth: false });
+    expect(formatLunar(aug1)).toBe('农历己酉年八月初一');
+
+    const aug15 = toLunar({ year: 2089, month: 9, day: 18 }).lunar;
+    expect(aug15).toMatchObject({ year: 2089, month: 8, day: 15, isLeapMonth: false });
+    expect(formatLunar(aug15)).toBe('农历己酉年八月十五');
+
+    expect(toGregorian({ year: 2089, month: 8, day: 30 }).date.toISOString()).toBe(
+      '2089-10-03T00:00:00.000Z'
+    );
+    expect(() => toGregorian({ year: 2089, month: 7, day: 30 })).toThrow(InvalidLunarDateError);
+  });
+
+  it('2097 年六月为小月（29天）、七月为大月（30天）', () => {
+    expect(toLunar({ year: 2097, month: 8, day: 6 }).lunar).toMatchObject({
+      year: 2097,
+      month: 6,
+      day: 29,
+      isLeapMonth: false
+    });
+
+    const jul1 = toLunar({ year: 2097, month: 8, day: 7 }).lunar;
+    expect(jul1).toMatchObject({ year: 2097, month: 7, day: 1, isLeapMonth: false });
+    expect(formatLunar(jul1)).toBe('农历丁巳年七月初一');
+
+    expect(toGregorian({ year: 2097, month: 7, day: 30 }).date.toISOString()).toBe(
+      '2097-09-05T00:00:00.000Z'
+    );
+    expect(() => toGregorian({ year: 2097, month: 6, day: 30 })).toThrow(InvalidLunarDateError);
   });
 });

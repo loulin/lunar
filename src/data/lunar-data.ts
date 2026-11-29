@@ -201,7 +201,7 @@ export const ENCODED_LUNAR_YEARS: readonly number[] = Object.freeze([
   378578,
   290469,
   3870282,
-  345675,
+  345739,
   8113303,
   410795,
   320859,
@@ -209,7 +209,7 @@ export const ENCODED_LUNAR_YEARS: readonly number[] = Object.freeze([
   387946,
   304978,
   3880741,
-  363301,
+  363333,
   273035,
   1750171,
   337067
